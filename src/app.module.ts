@@ -8,8 +8,12 @@ import { ResponseInterceptor } from './common/interceptors/response.interceptor.
 import { AppValidationPipe } from './common/pipes/app-validation.pipe.js';
 import { appConfig } from './config/app.config.js';
 import { PrismaModule } from './database/prisma.module.js';
+import { AddOnsModule } from './modules/add-ons/add-ons.module.js';
 import { AuthModule } from './modules/auth/auth.module.js';
+import { CategoriesModule } from './modules/categories/categories.module.js';
 import { HealthModule } from './modules/health/health.module.js';
+import { MenuModule } from './modules/menu/menu.module.js';
+import { ProductsModule } from './modules/products/products.module.js';
 import { UsersModule } from './modules/users/users.module.js';
 
 @Module({
@@ -18,6 +22,10 @@ import { UsersModule } from './modules/users/users.module.js';
     PrismaModule,
     AuthModule,
     UsersModule,
+    MenuModule,
+    CategoriesModule,
+    ProductsModule,
+    AddOnsModule,
     HealthModule,
   ],
   providers: [
