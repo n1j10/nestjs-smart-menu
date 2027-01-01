@@ -8,12 +8,14 @@ import { ResponseInterceptor } from './common/interceptors/response.interceptor.
 import { AppValidationPipe } from './common/pipes/app-validation.pipe.js';
 import { appConfig } from './config/app.config.js';
 import { PrismaModule } from './database/prisma.module.js';
+import { AuthModule } from './modules/auth/auth.module.js';
 import { HealthModule } from './modules/health/health.module.js';
 
 @Module({
   imports: [
     ConfigModule.forRoot({ isGlobal: true, load: [appConfig] }),
     PrismaModule,
+    AuthModule,
     HealthModule,
   ],
   providers: [
