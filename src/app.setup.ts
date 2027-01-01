@@ -2,6 +2,7 @@ import type { NestExpressApplication } from '@nestjs/platform-express';
 import compression from 'compression';
 import helmet from 'helmet';
 import { appConfig, type AppConfig } from './config/app.config.js';
+import { SocketIoAdapter } from './modules/realtime/socket-io.adapter.js';
 
 /** Everything around the modules. Create the app with bodyParser: false, so it only reads JSON. */
 export function setupApp(app: NestExpressApplication) {
@@ -18,5 +19,6 @@ export function setupApp(app: NestExpressApplication) {
   app.use(compression());
   app.enableCors({ origin: clientOrigin });
   app.useBodyParser('json', { limit: '100kb' });
+  app.useWebSocketAdapter(new SocketIoAdapter(app, clientOrigin));
   app.enableShutdownHooks();
 }
