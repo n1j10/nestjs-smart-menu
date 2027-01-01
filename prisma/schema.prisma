@@ -1,0 +1,154 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Role {
+  ADMIN
+  CASHIER
+  KITCHEN
+}
+
+enum SessionStatus {
+  OPEN
+  CLOSED
+}
+
+enum OrderStatus {
+  NEW
+  PREPARING
+  READY
+  SERVED
+  CANCELLED
+}
+
+model User {
+  id             Int            @id @default(autoincrement())
+  name           String
+  username       String         @unique
+  passwordHash   String
+  role           Role
+  isActive       Boolean        @default(true)
+  createdAt      DateTime       @default(now())
+  openedSessions TableSession[]
+}
+
+model Table {
+  id       Int            @id @default(autoincrement())
+  number   Int            @unique
+  qrToken  String         @unique
+  isActive Boolean        @default(true)
+  sessions TableSession[]
+}
+
+/// The migration also creates a partial unique index, one_open_session,
+/// which Prisma cannot express here: a table has at most one OPEN session.
+model TableSession {
+  id         Int           @id @default(autoincrement())
+  tableId    Int
+  table      Table         @relation(fields: [tableId], references: [id])
+  openedById Int
+  openedBy   User          @relation(fields: [openedById], references: [id])
+  status     SessionStatus @default(OPEN)
+  openedAt   DateTime      @default(now())
+  closedAt   DateTime?
+  orders     Order[]
+
+  @@index([tableId, status])
+}
+
+model Category {
+  id        Int       @id @default(autoincrement())
+  name      String    @unique
+  sortOrder Int       @default(0)
+  isActive  Boolean   @default(true)
+  products  Product[]
+}
+
+model Product {
+  id          Int           @id @default(autoincrement())
+  categoryId  Int
+  category    Category      @relation(fields: [categoryId], references: [id])
+  name        String
+  description String?
+  imageUrl    String?
+  isAvailable Boolean       @default(true)
+  sortOrder   Int           @default(0)
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+  sizes       ProductSize[]
+  addOns      AddOn[]
+
+  @@index([categoryId])
+}
+
+/// Prices are whole Iraqi dinars. Every product has at least one size.
+model ProductSize {
+  id          Int         @id @default(autoincrement())
+  productId   Int
+  product     Product     @relation(fields: [productId], references: [id])
+  name        String
+  price       Int
+  isAvailable Boolean     @default(true)
+  sortOrder   Int         @default(0)
+  orderItems  OrderItem[]
+
+  @@unique([productId, name])
+}
+
+model AddOn {
+  id          Int              @id @default(autoincrement())
+  name        String           @unique
+  price       Int
+  isAvailable Boolean          @default(true)
+  products    Product[]
+  orderItems  OrderItemAddOn[]
+}
+
+model Order {
+  id        Int          @id @default(autoincrement())
+  sessionId Int
+  session   TableSession @relation(fields: [sessionId], references: [id])
+  status    OrderStatus  @default(NEW)
+  total     Int
+  note      String?
+  createdAt DateTime     @default(now())
+  updatedAt DateTime     @updatedAt
+  items     OrderItem[]
+
+  @@index([sessionId])
+  @@index([status, createdAt])
+}
+
+/// Names and prices are copied at order time, so later menu edits do not change old orders.
+model OrderItem {
+  id          Int              @id @default(autoincrement())
+  orderId     Int
+  order       Order            @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  sizeId      Int
+  size        ProductSize      @relation(fields: [sizeId], references: [id])
+  productName String
+  sizeName    String
+  unitPrice   Int
+  quantity    Int
+  note        String?
+  addOns      OrderItemAddOn[]
+
+  @@index([orderId])
+  @@index([sizeId])
+}
+
+model OrderItemAddOn {
+  orderItemId Int
+  orderItem   OrderItem @relation(fields: [orderItemId], references: [id], onDelete: Cascade)
+  addOnId     Int
+  addOn       AddOn     @relation(fields: [addOnId], references: [id])
+  name        String
+  price       Int
+
+  @@id([orderItemId, addOnId])
+  @@index([addOnId])
+}
